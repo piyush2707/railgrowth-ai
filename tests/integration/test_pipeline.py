@@ -33,6 +33,7 @@ def test_pipeline_returns_all_analysis_stages(analysis_results):
         "growth",
         "uncertainty",
         "forecasts",
+        "backtest",
         "priority",
     }
 
@@ -86,6 +87,24 @@ def test_pipeline_forecasts_only_sufficient_histories(analysis_results):
     assert len(unavailable) == 2
     assert available["predicted_size_mm"].notna().all()
     assert unavailable["predicted_size_mm"].isna().all()
+
+
+def test_pipeline_returns_backtest_results(analysis_results):
+    backtest = analysis_results["backtest"]
+
+    assert isinstance(backtest, pd.DataFrame)
+    assert backtest.empty
+
+    assert set(backtest.columns) == {
+        "location_group_id",
+        "training_measurement_count",
+        "training_end_date",
+        "evaluation_date",
+        "forecast_horizon_days",
+        "predicted_size_mm",
+        "actual_size_mm",
+        "forecast_status",
+    }
 
 
 def test_pipeline_produces_explainable_priority_results(
