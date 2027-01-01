@@ -9,6 +9,7 @@ from engine.explainability import explain_priority_results
 from engine.growth import analyse_defect_growth
 from engine.ingestion import load_inspection_data
 from engine.matching import assign_location_groups
+from engine.prediction import forecast_defect_growth
 from engine.preprocessing import preprocess_inspection_data
 from engine.risk import calculate_priority_index
 from engine.uncertainty import estimate_growth_uncertainty
@@ -20,14 +21,18 @@ def run_analysis(
     growth_reference_mm_per_year: float,
     chainage_tolerance_m: float = 1.0,
     confidence_level: float = 0.95,
+    forecast_horizon_days: float = 90.0,
 ) -> dict[str, pd.DataFrame]:
-    """Run inspection records through the complete analysis pipeline.
+    """Run the complete historical and forecasting analysis.
 
-    Returns the processed inspection records, growth analysis,
-    uncertainty estimates and explainable priority results.
+    Returns processed inspections, observed growth, uncertainty
+    estimates, statistical forecasts and explainable priority results.
 
-    Reference values must be selected and approved by
-    qualified railway engineering personnel.
+    Engineering reference values must be selected and approved
+    by qualified railway engineering personnel.
+
+    Forecasts are statistical trend extrapolations, not validated
+    predictions of rail failure or remaining service life.
     """
     raw_data = load_inspection_data(file_path)
 
@@ -42,6 +47,12 @@ def run_analysis(
 
     uncertainty_results = estimate_growth_uncertainty(
         matched_data,
+        confidence_level=confidence_level,
+    )
+
+    forecast_results = forecast_defect_growth(
+        matched_data,
+        forecast_horizon_days=forecast_horizon_days,
         confidence_level=confidence_level,
     )
 
@@ -64,5 +75,6 @@ def run_analysis(
         "inspections": matched_data,
         "growth": growth_results,
         "uncertainty": uncertainty_results,
+        "forecasts": forecast_results,
         "priority": explained_results,
     }
