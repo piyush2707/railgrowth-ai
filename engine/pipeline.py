@@ -58,8 +58,15 @@ def run_analysis(
         matched_data
     )
 
+    traffic_columns = [
+        "location_group_id",
+        "traffic_exposure_change",
+        "growth_per_traffic_unit",
+        "traffic_growth_status",
+    ]
+
     growth_results = growth_results.merge(
-        traffic_growth_results,
+        traffic_growth_results[traffic_columns],
         on="location_group_id",
         how="left",
         validate="one_to_one",
