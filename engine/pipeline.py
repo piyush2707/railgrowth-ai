@@ -11,6 +11,7 @@ from engine.ingestion import load_inspection_data
 from engine.matching import assign_location_groups
 from engine.prediction import (
     forecast_defect_growth,
+    generate_backtest_report,
     run_historical_backtest,
 )
 from engine.preprocessing import preprocess_inspection_data
@@ -25,12 +26,8 @@ def run_analysis(
     chainage_tolerance_m: float = 1.0,
     confidence_level: float = 0.95,
     forecast_horizon_days: float = 90.0,
-) -> dict[str, pd.DataFrame]:
-    """Run historical analysis, forecasting and backtesting.
-
-    Returns processed inspections, observed growth, uncertainty
-    estimates, forecasts, historical backtest results and
-    explainable maintenance priority results.
+) -> dict[str, pd.DataFrame | dict]:
+    """Run analysis, forecasting and historical evaluation.
 
     Engineering reference values must be approved by qualified
     railway engineering personnel.
@@ -39,7 +36,6 @@ def run_analysis(
     predictions of rail failure or remaining service life.
     """
     raw_data = load_inspection_data(file_path)
-
     cleaned_data = preprocess_inspection_data(raw_data)
 
     matched_data = assign_location_groups(
@@ -65,6 +61,21 @@ def run_analysis(
         confidence_level=confidence_level,
     )
 
+    backtest_report = (
+        generate_backtest_report(backtest_results)
+        if not backtest_results.empty
+        else {
+            "overall": {
+                "measurement_count": 0,
+                "mae_mm": float("nan"),
+                "rmse_mm": float("nan"),
+                "mape_percent": float("nan"),
+                "evaluation_status": "insufficient_observations",
+            },
+            "by_location": pd.DataFrame(),
+        }
+    )
+
     combined_results = growth_results.merge(
         uncertainty_results,
         on="location_group_id",
@@ -86,5 +97,6 @@ def run_analysis(
         "uncertainty": uncertainty_results,
         "forecasts": forecast_results,
         "backtest": backtest_results,
+        "backtest_report": backtest_report,
         "priority": explained_results,
     }
