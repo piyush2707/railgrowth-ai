@@ -92,14 +92,14 @@ def test_invalid_numeric_value_is_rejected(inspection_data):
 
 
 def test_negative_defect_size_is_rejected(inspection_data):
-    inspection_data.loc[0, "size_mm"] = -2.5
+    inspection_data.loc[0, "size_mm"] = "-2.5"
 
     with pytest.raises(ValueError, match="cannot contain negative"):
         preprocess_inspection_data(inspection_data)
 
 
 def test_invalid_inspection_run_is_rejected(inspection_data):
-    inspection_data.loc[0, "inspection_run"] = 0
+    inspection_data.loc[0, "inspection_run"] = "0"
 
     with pytest.raises(ValueError, match="positive integers"):
         preprocess_inspection_data(inspection_data)
