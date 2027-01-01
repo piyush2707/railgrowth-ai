@@ -9,7 +9,10 @@ from engine.explainability import explain_priority_results
 from engine.growth import analyse_defect_growth
 from engine.ingestion import load_inspection_data
 from engine.matching import assign_location_groups
-from engine.prediction import forecast_defect_growth
+from engine.prediction import (
+    forecast_defect_growth,
+    run_historical_backtest,
+)
 from engine.preprocessing import preprocess_inspection_data
 from engine.risk import calculate_priority_index
 from engine.uncertainty import estimate_growth_uncertainty
@@ -23,15 +26,16 @@ def run_analysis(
     confidence_level: float = 0.95,
     forecast_horizon_days: float = 90.0,
 ) -> dict[str, pd.DataFrame]:
-    """Run the complete historical and forecasting analysis.
+    """Run historical analysis, forecasting and backtesting.
 
     Returns processed inspections, observed growth, uncertainty
-    estimates, statistical forecasts and explainable priority results.
+    estimates, forecasts, historical backtest results and
+    explainable maintenance priority results.
 
-    Engineering reference values must be selected and approved
-    by qualified railway engineering personnel.
+    Engineering reference values must be approved by qualified
+    railway engineering personnel.
 
-    Forecasts are statistical trend extrapolations, not validated
+    Forecasts are statistical extrapolations, not validated
     predictions of rail failure or remaining service life.
     """
     raw_data = load_inspection_data(file_path)
@@ -56,6 +60,11 @@ def run_analysis(
         confidence_level=confidence_level,
     )
 
+    backtest_results = run_historical_backtest(
+        matched_data,
+        confidence_level=confidence_level,
+    )
+
     combined_results = growth_results.merge(
         uncertainty_results,
         on="location_group_id",
@@ -76,5 +85,6 @@ def run_analysis(
         "growth": growth_results,
         "uncertainty": uncertainty_results,
         "forecasts": forecast_results,
+        "backtest": backtest_results,
         "priority": explained_results,
     }
