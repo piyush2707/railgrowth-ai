@@ -1,0 +1,68 @@
+
+"""Coordinate the complete RailGrowth AI analytical pipeline."""
+
+from pathlib import Path
+
+import pandas as pd
+
+from engine.explainability import explain_priority_results
+from engine.growth import analyse_defect_growth
+from engine.ingestion import load_inspection_data
+from engine.matching import assign_location_groups
+from engine.preprocessing import preprocess_inspection_data
+from engine.risk import calculate_priority_index
+from engine.uncertainty import estimate_growth_uncertainty
+
+
+def run_analysis(
+    file_path: str | Path,
+    size_reference_mm: float,
+    growth_reference_mm_per_year: float,
+    chainage_tolerance_m: float = 1.0,
+    confidence_level: float = 0.95,
+) -> dict[str, pd.DataFrame]:
+    """Run inspection records through the complete analysis pipeline.
+
+    Returns the processed inspection records, growth analysis,
+    uncertainty estimates and explainable priority results.
+
+    Reference values must be selected and approved by
+    qualified railway engineering personnel.
+    """
+    raw_data = load_inspection_data(file_path)
+
+    cleaned_data = preprocess_inspection_data(raw_data)
+
+    matched_data = assign_location_groups(
+        cleaned_data,
+        chainage_tolerance_m=chainage_tolerance_m,
+    )
+
+    growth_results = analyse_defect_growth(matched_data)
+
+    uncertainty_results = estimate_growth_uncertainty(
+        matched_data,
+        confidence_level=confidence_level,
+    )
+
+    combined_results = growth_results.merge(
+        uncertainty_results,
+        on="location_group_id",
+        how="left",
+        validate="one_to_one",
+    )
+
+    priority_results = calculate_priority_index(
+        combined_results,
+        size_reference_mm=size_reference_mm,
+        growth_reference_mm_per_year=growth_reference_mm_per_year,
+    )
+
+    explained_results = explain_priority_results(priority_results)
+
+    return {
+        "inspections": matched_data,
+        "growth": growth_results,
+        "uncertainty": uncertainty_results,
+        "priority": explained_results,
+    }
