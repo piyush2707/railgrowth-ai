@@ -1,0 +1,12 @@
+
+inspection_id,inspection_date,section_id,track_id,chainage_m,rail_id,rail_type,rail_side,weld_id,defect_id,defect_type,size_mm,signal_amplitude,amplitude_unit,axle_load_tonnes,cumulative_gross_tonnage,inspection_run,source_reference
+INS-001,2025-01-15,SEC-001,UP,1250.5,RAIL-001,60kg,left,WELD-001,DEF-001,transverse_fissure,2.1,32.5,dB,22.5,120.0,1,SYNTHETIC-DEMO
+INS-002,2025-04-15,SEC-001,UP,1250.5,RAIL-001,60kg,left,WELD-001,DEF-001,transverse_fissure,2.4,35.2,dB,22.5,145.0,2,SYNTHETIC-DEMO
+INS-003,2025-07-15,SEC-001,UP,1250.5,RAIL-001,60kg,left,WELD-001,DEF-001,transverse_fissure,2.9,39.8,dB,22.5,172.0,3,SYNTHETIC-DEMO
+INS-004,2025-10-15,SEC-001,UP,1250.5,RAIL-001,60kg,left,WELD-001,DEF-001,transverse_fissure,3.3,43.1,dB,22.5,198.0,4,SYNTHETIC-DEMO
+INS-005,2025-01-15,SEC-001,UP,1380.0,RAIL-002,60kg,right,,DEF-002,bolt_hole_crack,1.2,24.0,dB,22.5,120.0,1,SYNTHETIC-DEMO
+INS-006,2025-04-15,SEC-001,UP,1380.0,RAIL-002,60kg,right,,DEF-002,bolt_hole_crack,1.4,26.1,dB,22.5,145.0,2,SYNTHETIC-DEMO
+INS-007,2025-07-15,SEC-001,UP,1380.0,RAIL-002,60kg,right,,DEF-002,bolt_hole_crack,1.8,29.4,dB,22.5,172.0,3,SYNTHETIC-DEMO
+INS-008,2025-01-15,SEC-002,DN,2450.0,RAIL-003,60kg,left,WELD-003,DEF-003,weld_defect,2.0,30.2,dB,20.0,95.0,1,SYNTHETIC-DEMO
+INS-009,2025-04-15,SEC-002,DN,2450.0,RAIL-003,60kg,left,WELD-003,DEF-003,weld_defect,2.0,30.8,dB,20.0,116.0,2,SYNTHETIC-DEMO
+INS-010,2025-07-15,SEC-002,DN,2450.0,RAIL-003,60kg,left,WELD-003,DEF-003,weld_defect,2.1,31.4,dB,20.0,139.0,3,SYNTHETIC-DEMO
