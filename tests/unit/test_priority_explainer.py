@@ -110,6 +110,9 @@ def test_duplicate_location_groups_are_rejected(priority_results):
 
 
 def test_invalid_component_is_rejected(priority_results):
+    priority_results["size_component"] = (
+        priority_results["size_component"].astype(object)
+    )
     priority_results.loc[0, "size_component"] = "unknown"
 
     with pytest.raises(ValueError, match="invalid numeric values"):
