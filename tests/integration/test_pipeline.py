@@ -32,6 +32,7 @@ def test_pipeline_returns_all_analysis_stages(analysis_results):
         "inspections",
         "growth",
         "uncertainty",
+        "forecasts",
         "priority",
     }
 
@@ -60,6 +61,31 @@ def test_pipeline_calculates_uncertainty_results(analysis_results):
 
     assert len(uncertainty) == 3
     assert uncertainty["uncertainty_status"].eq("estimated").all()
+
+
+def test_pipeline_produces_forecast_results(analysis_results):
+    forecasts = analysis_results["forecasts"]
+
+    assert len(forecasts) == 3
+    assert forecasts["location_group_id"].is_unique
+    assert forecasts["forecast_status"].notna().all()
+
+
+def test_pipeline_forecasts_only_sufficient_histories(analysis_results):
+    forecasts = analysis_results["forecasts"]
+
+    available = forecasts[
+        forecasts["forecast_status"] == "statistical_extrapolation"
+    ]
+
+    unavailable = forecasts[
+        forecasts["forecast_status"] == "insufficient_measurements"
+    ]
+
+    assert len(available) == 1
+    assert len(unavailable) == 2
+    assert available["predicted_size_mm"].notna().all()
+    assert unavailable["predicted_size_mm"].isna().all()
 
 
 def test_pipeline_produces_explainable_priority_results(
