@@ -35,7 +35,10 @@ def test_pipeline_growth_output_has_required_columns():
 
     required_columns = {
         "location_group_id",
-        "measurement_count",
+        "inspection_count",
+        "valid_measurement_count",
+        "growth_rate_mm_per_year",
+        "growth_status",
     }
 
     assert required_columns.issubset(
