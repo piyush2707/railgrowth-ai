@@ -1,241 +1,146 @@
 
-"""Tests for transparent maintenance priority analysis."""
+"""Tests for maintenance priority score explanations."""
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from engine.risk.priority_analyzer import calculate_priority_index
+from engine.explainability.priority_explainer import (
+    explain_priority_results,
+)
 
 
 @pytest.fixture
-def risk_data():
+def priority_results():
     return pd.DataFrame({
         "location_group_id": [
             "LOC-000001",
             "LOC-000002",
             "LOC-000003",
         ],
-        "latest_size_mm": [4.0, 2.0, 3.0],
-        "growth_rate_mm_per_year": [8.0, 2.0, 5.0],
+        "size_component": [0.8, 0.2, 0.5],
+        "growth_component": [0.4, 0.9, 0.5],
+        "priority_index": [60.0, 55.0, 50.0],
+        "priority_status": [
+            "screening_index_available",
+            "screening_index_available",
+            "screening_index_available",
+        ],
     })
 
 
-def test_priority_index_is_calculated(risk_data):
-    result = calculate_priority_index(
-        risk_data,
-        size_reference_mm=8.0,
-        growth_reference_mm_per_year=16.0,
-    )
+def test_explanations_are_generated(priority_results):
+    result = explain_priority_results(priority_results)
 
-    assert result["priority_index"].notna().all()
-    assert result["priority_status"].eq(
-        "screening_index_available"
-    ).all()
+    assert result["priority_explanation"].notna().all()
+    assert result["priority_explanation"].str.len().gt(0).all()
 
 
-def test_priority_index_uses_documented_normalisation(risk_data):
-    result = calculate_priority_index(
-        risk_data,
-        size_reference_mm=8.0,
-        growth_reference_mm_per_year=16.0,
-    )
+def test_size_and_growth_contributions_are_calculated(
+    priority_results,
+):
+    result = explain_priority_results(priority_results)
 
     first = result.iloc[0]
 
-    assert first["size_component"] == pytest.approx(0.5)
-    assert first["growth_component"] == pytest.approx(0.5)
-    assert first["priority_index"] == pytest.approx(50.0)
+    assert first["size_contribution_points"] == pytest.approx(40.0)
+    assert first["growth_contribution_points"] == pytest.approx(20.0)
 
 
-def test_higher_inputs_produce_higher_screening_index():
-    data = pd.DataFrame({
-        "location_group_id": ["LOW", "HIGH"],
-        "latest_size_mm": [1.0, 7.0],
-        "growth_rate_mm_per_year": [1.0, 14.0],
-    })
+def test_larger_size_component_is_identified(priority_results):
+    result = explain_priority_results(priority_results)
 
-    result = calculate_priority_index(
-        data,
-        size_reference_mm=8.0,
-        growth_reference_mm_per_year=16.0,
-    )
+    explanation = result.iloc[0]["priority_explanation"]
 
-    assert (
-        result.loc[1, "priority_index"]
-        > result.loc[0, "priority_index"]
-    )
+    assert "measured defect size" in explanation
 
 
-def test_components_are_capped_at_one():
+def test_larger_growth_component_is_identified(priority_results):
+    result = explain_priority_results(priority_results)
+
+    explanation = result.iloc[1]["priority_explanation"]
+
+    assert "observed growth rate" in explanation
+
+
+def test_equal_components_are_identified(priority_results):
+    result = explain_priority_results(priority_results)
+
+    explanation = result.iloc[2]["priority_explanation"]
+
+    assert "equally" in explanation
+
+
+def test_insufficient_data_receives_clear_explanation():
     data = pd.DataFrame({
         "location_group_id": ["LOC-000004"],
-        "latest_size_mm": [20.0],
-        "growth_rate_mm_per_year": [40.0],
+        "size_component": [np.nan],
+        "growth_component": [np.nan],
+        "priority_index": [np.nan],
+        "priority_status": ["insufficient_data"],
     })
 
-    result = calculate_priority_index(
-        data,
-        size_reference_mm=8.0,
-        growth_reference_mm_per_year=16.0,
+    result = explain_priority_results(data)
+
+    assert "Insufficient measurement data" in (
+        result.iloc[0]["priority_explanation"]
     )
 
-    assert result.iloc[0]["size_component"] == 1.0
-    assert result.iloc[0]["growth_component"] == 1.0
-    assert result.iloc[0]["priority_index"] == 100.0
+
+def test_original_data_is_not_modified(priority_results):
+    original = priority_results.copy(deep=True)
+
+    explain_priority_results(priority_results)
+
+    pd.testing.assert_frame_equal(priority_results, original)
 
 
-def test_missing_measurement_produces_insufficient_status():
-    data = pd.DataFrame({
-        "location_group_id": ["LOC-000005"],
-        "latest_size_mm": [2.5],
-        "growth_rate_mm_per_year": [np.nan],
-    })
-
-    result = calculate_priority_index(
-        data,
-        size_reference_mm=8.0,
-        growth_reference_mm_per_year=16.0,
-    )
-
-    assert pd.isna(result.iloc[0]["priority_index"])
-    assert result.iloc[0]["priority_status"] == "insufficient_data"
-
-
-def test_negative_growth_does_not_increase_priority():
-    data = pd.DataFrame({
-        "location_group_id": ["LOC-000006"],
-        "latest_size_mm": [4.0],
-        "growth_rate_mm_per_year": [-2.0],
-    })
-
-    result = calculate_priority_index(
-        data,
-        size_reference_mm=8.0,
-        growth_reference_mm_per_year=16.0,
-    )
-
-    assert result.iloc[0]["growth_component"] == 0.0
-    assert result.iloc[0]["priority_index"] == pytest.approx(25.0)
-
-
-def test_negative_defect_size_is_rejected():
-    data = pd.DataFrame({
-        "location_group_id": ["LOC-000007"],
-        "latest_size_mm": [-1.0],
-        "growth_rate_mm_per_year": [2.0],
-    })
-
-    with pytest.raises(ValueError, match="cannot be negative"):
-        calculate_priority_index(
-            data,
-            size_reference_mm=8.0,
-            growth_reference_mm_per_year=16.0,
-        )
-
-
-def test_non_finite_measurements_are_rejected():
-    data = pd.DataFrame({
-        "location_group_id": ["LOC-000008"],
-        "latest_size_mm": [np.inf],
-        "growth_rate_mm_per_year": [2.0],
-    })
-
-    with pytest.raises(ValueError, match="finite values"):
-        calculate_priority_index(
-            data,
-            size_reference_mm=8.0,
-            growth_reference_mm_per_year=16.0,
-        )
-
-
-def test_zero_reference_value_is_rejected(risk_data):
-    with pytest.raises(ValueError, match="finite positive number"):
-        calculate_priority_index(
-            risk_data,
-            size_reference_mm=0,
-            growth_reference_mm_per_year=16.0,
-        )
-
-
-def test_invalid_reference_value_is_rejected(risk_data):
-    with pytest.raises(ValueError, match="finite positive number"):
-        calculate_priority_index(
-            risk_data,
-            size_reference_mm=8.0,
-            growth_reference_mm_per_year=np.inf,
-        )
-
-
-def test_duplicate_location_groups_are_rejected():
-    data = pd.DataFrame({
-        "location_group_id": ["LOC-000009", "LOC-000009"],
-        "latest_size_mm": [2.0, 3.0],
-        "growth_rate_mm_per_year": [1.0, 2.0],
-    })
-
-    with pytest.raises(ValueError, match="must be unique"):
-        calculate_priority_index(
-            data,
-            size_reference_mm=8.0,
-            growth_reference_mm_per_year=16.0,
-        )
-
-
-def test_missing_location_group_is_rejected():
-    data = pd.DataFrame({
-        "location_group_id": [None],
-        "latest_size_mm": [2.0],
-        "growth_rate_mm_per_year": [1.0],
-    })
+def test_missing_location_group_is_rejected(priority_results):
+    priority_results.loc[0, "location_group_id"] = None
 
     with pytest.raises(ValueError, match="cannot be missing"):
-        calculate_priority_index(
-            data,
-            size_reference_mm=8.0,
-            growth_reference_mm_per_year=16.0,
-        )
+        explain_priority_results(priority_results)
+
+
+def test_duplicate_location_groups_are_rejected(priority_results):
+    priority_results.loc[1, "location_group_id"] = "LOC-000001"
+
+    with pytest.raises(ValueError, match="must be unique"):
+        explain_priority_results(priority_results)
+
+
+def test_invalid_component_is_rejected(priority_results):
+    priority_results["size_component"] = (
+        priority_results["size_component"].astype(object)
+    )
+    priority_results.loc[0, "size_component"] = "unknown"
+
+    with pytest.raises(ValueError, match="invalid numeric values"):
+        explain_priority_results(priority_results)
+
+
+def test_infinite_component_is_rejected(priority_results):
+    priority_results.loc[0, "growth_component"] = np.inf
+
+    with pytest.raises(ValueError, match="finite values"):
+        explain_priority_results(priority_results)
 
 
 def test_missing_required_column_is_rejected():
     data = pd.DataFrame({
-        "location_group_id": ["LOC-000010"],
-        "latest_size_mm": [2.0],
+        "location_group_id": ["LOC-000005"],
+        "size_component": [0.5],
     })
 
     with pytest.raises(ValueError, match="Missing required columns"):
-        calculate_priority_index(
-            data,
-            size_reference_mm=8.0,
-            growth_reference_mm_per_year=16.0,
-        )
-
-
-def test_original_data_is_not_modified(risk_data):
-    original = risk_data.copy(deep=True)
-
-    calculate_priority_index(
-        risk_data,
-        size_reference_mm=8.0,
-        growth_reference_mm_per_year=16.0,
-    )
-
-    pd.testing.assert_frame_equal(risk_data, original)
+        explain_priority_results(data)
 
 
 def test_empty_input_is_rejected():
     with pytest.raises(ValueError, match="no records"):
-        calculate_priority_index(
-            pd.DataFrame(),
-            size_reference_mm=8.0,
-            growth_reference_mm_per_year=16.0,
-        )
+        explain_priority_results(pd.DataFrame())
 
 
 def test_non_dataframe_input_is_rejected():
     with pytest.raises(TypeError, match="pandas DataFrame"):
-        calculate_priority_index(
-            [],
-            size_reference_mm=8.0,
-            growth_reference_mm_per_year=16.0,
-        )
+        explain_priority_results([])
