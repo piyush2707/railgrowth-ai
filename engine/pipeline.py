@@ -10,6 +10,7 @@ from engine.growth import analyse_defect_growth
 from engine.ingestion import load_inspection_data
 from engine.matching import assign_location_groups
 from engine.prediction import (
+    calculate_traffic_exposure,
     forecast_defect_growth,
     generate_backtest_report,
     run_historical_backtest,
@@ -27,10 +28,13 @@ def run_analysis(
     confidence_level: float = 0.95,
     forecast_horizon_days: float = 90.0,
 ) -> dict[str, pd.DataFrame | dict]:
-    """Run analysis, forecasting and historical evaluation.
+    """Run analysis, traffic exposure, forecasting and evaluation.
 
     Engineering reference values must be approved by qualified
     railway engineering personnel.
+
+    Traffic exposure is derived from source cumulative gross-tonnage
+    values. Its source-defined unit is preserved.
 
     Forecasts are statistical extrapolations, not validated
     predictions of rail failure or remaining service life.
@@ -42,6 +46,8 @@ def run_analysis(
         cleaned_data,
         chainage_tolerance_m=chainage_tolerance_m,
     )
+
+    matched_data = calculate_traffic_exposure(matched_data)
 
     growth_results = analyse_defect_growth(matched_data)
 
