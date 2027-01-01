@@ -4,3 +4,4 @@ pandas>=2.2,<4.0
 scikit-learn>=1.4,<2.0
 scipy>=1.12,<2.0
 pytest>=8.0,<10.0
+jsonschema>=4.21,<5.0
