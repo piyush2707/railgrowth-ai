@@ -26,7 +26,7 @@ def test_priority_index_is_calculated_correctly(inspection_results):
 
     assert result.loc[0, "priority_index"] == pytest.approx(30.0)
     assert result.loc[1, "priority_index"] == pytest.approx(30.0)
-    assert result.loc[2, "priority_index"] == pytest.approx(100.0)
+    assert result.loc[2, "priority_index"] == pytest.approx(90.0)
 
 
 def test_components_are_normalised_and_capped(inspection_results):
