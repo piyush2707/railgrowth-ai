@@ -109,5 +109,5 @@ def test_invalid_measurements_are_rejected():
     data = sample_backtest_data()
     data.loc[0, "actual_size_mm"] = -1.0
 
-    with pytest.raises(ValueError, match="non-negative"):
+    with pytest.raises(ValueError, match="cannot contain negative"):
         generate_backtest_report(data)
