@@ -6,7 +6,10 @@ from pathlib import Path
 import pandas as pd
 
 from engine.explainability import explain_priority_results
-from engine.growth import analyse_defect_growth
+from engine.growth import (
+    analyse_defect_growth,
+    analyse_traffic_normalized_growth,
+)
 from engine.ingestion import load_inspection_data
 from engine.matching import assign_location_groups
 from engine.prediction import (
@@ -28,13 +31,13 @@ def run_analysis(
     confidence_level: float = 0.95,
     forecast_horizon_days: float = 90.0,
 ) -> dict[str, pd.DataFrame | dict]:
-    """Run analysis, traffic exposure, forecasting and evaluation.
+    """Run growth analysis, traffic normalization and forecasting.
 
     Engineering reference values must be approved by qualified
     railway engineering personnel.
 
-    Traffic exposure is derived from source cumulative gross-tonnage
-    values. Its source-defined unit is preserved.
+    Traffic exposure retains its source-defined unit. Traffic-
+    normalized growth is a descriptive ratio, not a causal model.
 
     Forecasts are statistical extrapolations, not validated
     predictions of rail failure or remaining service life.
@@ -50,6 +53,17 @@ def run_analysis(
     matched_data = calculate_traffic_exposure(matched_data)
 
     growth_results = analyse_defect_growth(matched_data)
+
+    traffic_growth_results = analyse_traffic_normalized_growth(
+        matched_data
+    )
+
+    growth_results = growth_results.merge(
+        traffic_growth_results,
+        on="location_group_id",
+        how="left",
+        validate="one_to_one",
+    )
 
     uncertainty_results = estimate_growth_uncertainty(
         matched_data,
