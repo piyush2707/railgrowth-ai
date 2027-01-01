@@ -1,0 +1,149 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://welvox.github.io/railgrowth-ai/schemas/usfd_schema.json",
+  "title": "USFD Inspection Record",
+  "description": "Structured record for railway rail and weld defect inspections.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "inspection_id",
+    "inspection_date",
+    "location",
+    "rail",
+    "defect"
+  ],
+  "properties": {
+    "inspection_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "inspection_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "section_id",
+        "chainage_m"
+      ],
+      "properties": {
+        "section_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "track_id": {
+          "type": ["string", "null"]
+        },
+        "chainage_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "latitude": {
+          "type": ["number", "null"],
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": ["number", "null"],
+          "minimum": -180,
+          "maximum": 180
+        }
+      }
+    },
+    "rail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rail_id"
+      ],
+      "properties": {
+        "rail_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rail_type": {
+          "type": ["string", "null"]
+        },
+        "rail_side": {
+          "type": ["string", "null"],
+          "enum": ["left", "right", "centre", null]
+        },
+        "weld_id": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "defect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "defect_id",
+        "defect_type"
+      ],
+      "properties": {
+        "defect_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "defect_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size_mm": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "signal_amplitude": {
+          "type": ["number", "null"]
+        },
+        "amplitude_unit": {
+          "type": ["string", "null"]
+        },
+        "diagnostic_parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["number", "string", "boolean", "null"]
+          }
+        }
+      }
+    },
+    "traffic_loading": {
+      "type": ["object", "null"],
+      "properties": {
+        "axle_load_tonnes": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "cumulative_gross_tonnage": {
+          "type": ["number", "null"],
+          "minimum": 0
+        }
+      }
+    },
+    "maintenance": {
+      "type": ["object", "null"],
+      "properties": {
+        "last_maintenance_date": {
+          "type": ["string", "null"],
+          "format": "date"
+        },
+        "maintenance_type": {
+          "type": ["string", "null"]
+        },
+        "remarks": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "inspection_run": {
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
+    "source_reference": {
+      "type": ["string", "null"]
+    }
+  }
+}
