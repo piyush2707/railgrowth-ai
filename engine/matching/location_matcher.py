@@ -20,15 +20,7 @@ def assign_location_groups(
     data: pd.DataFrame,
     chainage_tolerance_m: float = 1.0,
 ) -> pd.DataFrame:
-    """Assign stable group identifiers to observations at nearby locations.
-
-    Records are grouped using railway identity fields and chainage.
-    Each group is constrained to a chainage range no wider than the
-    configured tolerance.
-
-    Source defect IDs are retained but are not used as the sole basis
-    for physical-location matching.
-    """
+    """Assign group identifiers to observations at nearby rail locations."""
     if not isinstance(data, pd.DataFrame):
         raise TypeError("Inspection data must be a pandas DataFrame.")
 
@@ -66,14 +58,42 @@ def assign_location_groups(
     if result["inspection_id"].isna().any():
         raise ValueError("Inspection IDs cannot be missing.")
 
-    if (result["chainage_m"] < 0).any():
-        raise ValueError("Chainage cannot be negative.")
-
     if result["inspection_id"].duplicated().any():
         raise ValueError("Inspection IDs must be unique.")
 
+    invalid_boolean = result["chainage_m"].map(
+        lambda value: isinstance(value, bool)
+        or type(value).__name__ == "bool_"
+    )
+
+    if invalid_boolean.any():
+        raise ValueError("Chainage must contain finite numeric values.")
+
+    numeric_chainage = pd.to_numeric(
+        result["chainage_m"],
+        errors="coerce",
+    )
+
+    if numeric_chainage.isna().any():
+        raise ValueError("Chainage must contain finite numeric values.")
+
+    if not numeric_chainage.map(
+        lambda value: math.isfinite(float(value))
+    ).all():
+        raise ValueError("Chainage must contain finite numeric values.")
+
+    if (numeric_chainage < 0).any():
+        raise ValueError("Chainage cannot be negative.")
+
+    result["chainage_m"] = numeric_chainage.astype(float)
+
     for column in LOCATION_COLUMNS:
-        result[column] = result[column].fillna("").astype(str).str.strip()
+        result[column] = (
+            result[column]
+            .fillna("")
+            .astype(str)
+            .str.strip()
+        )
 
     result["inspection_date"] = pd.to_datetime(
         result["inspection_date"],
@@ -81,7 +101,8 @@ def assign_location_groups(
     )
 
     result = result.sort_values(
-        LOCATION_COLUMNS + ["chainage_m", "inspection_date", "inspection_id"],
+        LOCATION_COLUMNS
+        + ["chainage_m", "inspection_date", "inspection_id"],
         kind="stable",
     ).copy()
 
