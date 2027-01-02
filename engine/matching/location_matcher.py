@@ -1,6 +1,8 @@
 
 """Match repeated USFD observations by physical rail location."""
 
+import math
+
 import pandas as pd
 
 
@@ -36,6 +38,7 @@ def assign_location_groups(
     if (
         not isinstance(chainage_tolerance_m, (int, float))
         or isinstance(chainage_tolerance_m, bool)
+        or not math.isfinite(chainage_tolerance_m)
         or chainage_tolerance_m <= 0
     ):
         raise ValueError("Chainage tolerance must be a positive number.")
