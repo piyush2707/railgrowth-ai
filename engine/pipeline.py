@@ -8,6 +8,7 @@ import pandas as pd
 from engine.explainability import explain_priority_results
 from engine.growth import (
     analyse_defect_growth,
+    analyse_quadratic_growth,
     analyse_traffic_normalized_growth,
 )
 from engine.ingestion import load_inspection_data
@@ -31,7 +32,7 @@ def run_analysis(
     confidence_level: float = 0.95,
     forecast_horizon_days: float = 90.0,
 ) -> dict[str, pd.DataFrame | dict]:
-    """Run growth analysis, traffic normalization and forecasting.
+    """Run growth analysis, nonlinear fitting and forecasting.
 
     Engineering reference values must be approved by qualified
     railway engineering personnel.
@@ -39,8 +40,9 @@ def run_analysis(
     Traffic exposure retains its source-defined unit. Traffic-
     normalized growth is a descriptive ratio, not a causal model.
 
-    Forecasts are statistical extrapolations, not validated
-    predictions of rail failure or remaining service life.
+    Linear and quadratic forecasts are statistical extrapolations.
+    Neither is a validated prediction of rail failure or remaining
+    service life.
     """
     raw_data = load_inspection_data(file_path)
     cleaned_data = preprocess_inspection_data(raw_data)
@@ -81,6 +83,22 @@ def run_analysis(
         matched_data,
         forecast_horizon_days=forecast_horizon_days,
         confidence_level=confidence_level,
+    )
+
+    quadratic_results = analyse_quadratic_growth(
+        matched_data,
+        forecast_horizon_days=forecast_horizon_days,
+    )
+
+    quadratic_columns = quadratic_results.drop(
+        columns=["forecast_horizon_days"]
+    )
+
+    forecast_results = forecast_results.merge(
+        quadratic_columns,
+        on="location_group_id",
+        how="left",
+        validate="one_to_one",
     )
 
     backtest_results = run_historical_backtest(
