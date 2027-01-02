@@ -137,6 +137,13 @@ def test_backtest_rejects_negative_defect_size(historical_data):
         run_historical_backtest(historical_data)
 
 
+def test_backtest_rejects_infinite_defect_size(historical_data):
+    historical_data.loc[0, "size_mm"] = np.inf
+
+    with pytest.raises(ValueError, match="finite values"):
+        run_historical_backtest(historical_data)
+
+
 def test_backtest_rejects_invalid_defect_size(historical_data):
     historical_data["size_mm"] = (
         historical_data["size_mm"].astype(object)
