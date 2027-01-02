@@ -1,6 +1,7 @@
 
 """Run rolling-origin backtests for railway defect-size forecasts."""
 
+import numpy as np
 import pandas as pd
 
 from engine.prediction.forecast_analyzer import forecast_defect_growth
@@ -78,7 +79,12 @@ def run_historical_backtest(
     if invalid_sizes.any():
         raise ValueError("Defect sizes contain invalid numeric values.")
 
-    if (sizes.dropna() < 0).any():
+    valid_sizes = sizes.dropna().to_numpy(dtype=float)
+
+    if not np.isfinite(valid_sizes).all():
+        raise ValueError("Defect sizes must contain finite values.")
+
+    if (valid_sizes < 0).any():
         raise ValueError("Defect sizes cannot be negative.")
 
     records["size_mm"] = sizes
