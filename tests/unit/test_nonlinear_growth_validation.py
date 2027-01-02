@@ -39,15 +39,7 @@ def test_rejects_empty_dataframe():
 
 @pytest.mark.parametrize(
     "horizon",
-    [
-        0,
-        -1,
-        np.nan,
-        np.inf,
-        -np.inf,
-        True,
-        "90",
-    ],
+    [0, -1, np.nan, np.inf, -np.inf, True, "90"],
 )
 def test_rejects_invalid_forecast_horizon(horizon):
     with pytest.raises(
@@ -62,13 +54,7 @@ def test_rejects_invalid_forecast_horizon(horizon):
 
 @pytest.mark.parametrize(
     "minimum",
-    [
-        0,
-        3,
-        -1,
-        4.0,
-        True,
-    ],
+    [0, 3, -1, 4.0, True],
 )
 def test_rejects_invalid_minimum_measurements(minimum):
     with pytest.raises(
@@ -83,11 +69,7 @@ def test_rejects_invalid_minimum_measurements(minimum):
 
 @pytest.mark.parametrize(
     "missing_column",
-    [
-        "location_group_id",
-        "inspection_date",
-        "size_mm",
-    ],
+    ["location_group_id", "inspection_date", "size_mm"],
 )
 def test_rejects_missing_required_columns(missing_column):
     data = valid_history().drop(columns=[missing_column])
@@ -112,6 +94,7 @@ def test_rejects_missing_location_group_id():
 
 def test_rejects_invalid_inspection_dates():
     data = valid_history()
+    data["inspection_date"] = data["inspection_date"].astype(object)
     data.loc[0, "inspection_date"] = "not-a-date"
 
     with pytest.raises(
@@ -123,6 +106,7 @@ def test_rejects_invalid_inspection_dates():
 
 def test_rejects_non_numeric_defect_sizes():
     data = valid_history()
+    data["size_mm"] = data["size_mm"].astype(object)
     data.loc[0, "size_mm"] = "invalid-size"
 
     with pytest.raises(
@@ -134,10 +118,7 @@ def test_rejects_non_numeric_defect_sizes():
 
 @pytest.mark.parametrize(
     "invalid_size",
-    [
-        np.inf,
-        -np.inf,
-    ],
+    [np.inf, -np.inf],
 )
 def test_rejects_non_finite_defect_sizes(invalid_size):
     data = valid_history()
