@@ -149,3 +149,18 @@ def test_rejects_non_dataframe_input():
 def test_rejects_empty_dataframe():
     with pytest.raises(ValueError, match="no records"):
         analyse_traffic_normalized_growth(pd.DataFrame())
+
+def test_flags_intermediate_cumulative_tonnage_decrease(growth_data):
+    growth_data["cumulative_gross_tonnage"] = [
+        100.0,
+        140.0,
+        130.0,
+        190.0,
+    ]
+
+    result = analyse_traffic_normalized_growth(growth_data)
+
+    assert result.iloc[0]["traffic_growth_status"] == (
+        "cumulative_decrease"
+    )
+    assert np.isnan(result.iloc[0]["growth_per_traffic_unit"])
