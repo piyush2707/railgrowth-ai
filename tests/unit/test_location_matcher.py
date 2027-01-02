@@ -31,41 +31,41 @@ def inspection_data():
 def test_repeated_inspections_are_grouped(inspection_data):
     result = assign_location_groups(inspection_data)
 
-    first_three = result.loc[
+    ids = result.loc[
         result["inspection_id"].isin(
             ["INS-001", "INS-002", "INS-003"]
         ),
         "location_group_id",
     ]
 
-    assert first_three.nunique() == 1
+    assert ids.nunique() == 1
 
 
 def test_distant_locations_are_separated(inspection_data):
     result = assign_location_groups(inspection_data)
 
-    first_location = result.loc[
+    first = result.loc[
         result["inspection_id"] == "INS-001",
         "location_group_id",
     ].iloc[0]
 
-    distant_location = result.loc[
+    distant = result.loc[
         result["inspection_id"] == "INS-004",
         "location_group_id",
     ].iloc[0]
 
-    assert first_location != distant_location
+    assert first != distant
 
 
 def test_same_date_records_are_not_grouped(inspection_data):
     result = assign_location_groups(inspection_data)
 
-    same_date_records = result.loc[
+    ids = result.loc[
         result["inspection_date"].astype(str) == "2025-01-15",
         "location_group_id",
     ]
 
-    assert same_date_records.nunique() == 2
+    assert ids.nunique() == 2
 
 
 def test_chainage_tolerance_is_respected(inspection_data):
@@ -99,12 +99,12 @@ def test_different_rail_ids_are_separated(inspection_data):
         "location_group_id",
     ].iloc[0]
 
-    other_rail = result.loc[
+    other = result.loc[
         result["inspection_id"] == "INS-004",
         "location_group_id",
     ].iloc[0]
 
-    assert first != other_rail
+    assert first != other
 
 
 def test_original_data_is_not_modified(inspection_data):
@@ -119,6 +119,29 @@ def test_missing_chainage_is_rejected(inspection_data):
     inspection_data.loc[0, "chainage_m"] = None
 
     with pytest.raises(ValueError, match="Chainage cannot be missing"):
+        assign_location_groups(inspection_data)
+
+
+@pytest.mark.parametrize(
+    "invalid_chainage",
+    [
+        "not-a-number",
+        float("inf"),
+        float("-inf"),
+        True,
+        -1.0,
+    ],
+)
+def test_invalid_chainage_values_are_rejected(
+    inspection_data,
+    invalid_chainage,
+):
+    inspection_data["chainage_m"] = (
+        inspection_data["chainage_m"].astype(object)
+    )
+    inspection_data.loc[0, "chainage_m"] = invalid_chainage
+
+    with pytest.raises(ValueError, match="Chainage"):
         assign_location_groups(inspection_data)
 
 
@@ -171,5 +194,8 @@ def test_missing_required_column_is_rejected(inspection_data):
 def test_missing_inspection_date_is_rejected(inspection_data):
     inspection_data.loc[0, "inspection_date"] = None
 
-    with pytest.raises(ValueError, match="Inspection dates cannot be missing"):
+    with pytest.raises(
+        ValueError,
+        match="Inspection dates cannot be missing",
+    ):
         assign_location_groups(inspection_data)
