@@ -90,8 +90,14 @@ def run_analysis(
         forecast_horizon_days=forecast_horizon_days,
     )
 
+    # Keep the linear model's measurement_count column unchanged.
+    # The quadratic model's count is already available internally
+    # and is not needed as a duplicate in the merged forecast.
     quadratic_columns = quadratic_results.drop(
-        columns=["forecast_horizon_days"]
+        columns=[
+            "forecast_horizon_days",
+            "measurement_count",
+        ]
     )
 
     forecast_results = forecast_results.merge(
