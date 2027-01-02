@@ -137,6 +137,25 @@ def test_invalid_tolerance_is_rejected(inspection_data):
         )
 
 
+@pytest.mark.parametrize(
+    "tolerance",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+    ],
+)
+def test_non_finite_tolerance_is_rejected(
+    inspection_data,
+    tolerance,
+):
+    with pytest.raises(ValueError, match="positive number"):
+        assign_location_groups(
+            inspection_data,
+            chainage_tolerance_m=tolerance,
+        )
+
+
 def test_empty_input_is_rejected():
     with pytest.raises(ValueError, match="no records"):
         assign_location_groups(pd.DataFrame())
