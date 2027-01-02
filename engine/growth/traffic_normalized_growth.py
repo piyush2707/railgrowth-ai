@@ -139,6 +139,14 @@ def analyse_traffic_normalized_growth(
         first = measured.iloc[0]
         last = measured.iloc[-1]
 
+        tonnage_values = measured[
+            "cumulative_gross_tonnage"
+        ].to_numpy(dtype=float)
+
+        has_intermediate_decrease = bool(
+            (np.diff(tonnage_values) < 0).any()
+        )
+
         exposure = (
             float(last["cumulative_gross_tonnage"])
             - float(first["cumulative_gross_tonnage"])
@@ -151,7 +159,7 @@ def analyse_traffic_normalized_growth(
         result["observed_change_mm"] = change
         result["traffic_exposure_change"] = exposure
 
-        if exposure < 0:
+        if has_intermediate_decrease or exposure < 0:
             result["traffic_growth_status"] = (
                 "cumulative_decrease"
             )
