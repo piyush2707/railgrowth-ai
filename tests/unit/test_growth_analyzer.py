@@ -1,6 +1,7 @@
 
 """Tests for historical defect growth analysis."""
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -137,6 +138,17 @@ def test_negative_size_is_rejected():
     })
 
     with pytest.raises(ValueError, match="cannot be negative"):
+        analyse_defect_growth(data)
+
+
+def test_infinite_size_is_rejected():
+    data = pd.DataFrame({
+        "location_group_id": ["LOC-000011", "LOC-000011"],
+        "inspection_date": ["2025-01-01", "2025-04-01"],
+        "size_mm": [2.0, np.inf],
+    })
+
+    with pytest.raises(ValueError, match="finite values"):
         analyse_defect_growth(data)
 
 
